@@ -4,6 +4,14 @@
 
 Coming soon! Please document any work in progress here as part of your PR. It will be moved to the next tag when released.
 
+## v0.51.0
+
+- config `tls.profile`: for the `intermediate` TLS v1.2 profile, remove explicit preferences for cipher suites and curves [and use Go's defaults](https://github.com/vouch/vouch-proxy/pull/620) HT @sadiash
+
+This is with an eye towards allowing post quantum and other improvements to go's `tls` package to be seeemlessly integrated.  Same for `old` TLS v1.0.
+
+Best practice is still to not set this and allow Vouch Proxy's tls configuration to default to `modern` TLS v1.3 (which also relies on upstream `go tls` defaults)
+
 ## v0.50.0
 
 - avoid potential gzip compression bomb
