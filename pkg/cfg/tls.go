@@ -30,6 +30,7 @@ func TLSConfig(profile string) *tls.Config {
 			CurvePreferences: nil, // explicitly use go's default curve preferences for intermediate profile
 			CipherSuites:     nil, // explicity use go's default cipher suites for intermediate profile
 		}
+		log.Info("TLSConfig: using 'intermediate' profile, consider using 'modern' profile for better security")
 	case "old":
 		c = &tls.Config{
 			MinVersion:   tls.VersionTLS10,
