@@ -129,6 +129,32 @@ func Test_getValidRequestedURL(t *testing.T) {
 	}
 }
 
+func TestLoginMixedCaseCookieDomain(t *testing.T) {
+	setUp("/config/testing/handler_login_url.yml")
+	cfg.Cfg.Domains = nil
+	cfg.Cfg.Cookie.Domain = "Example.Com"
+	req := httptest.NewRequest(http.MethodGet, "/login?url=http://app.EXAMPLE.COM/path", nil)
+
+	requestedURL, err := getValidRequestedURL(req)
+	assert.NoError(t, err)
+	assert.Equal(t, "http://app.EXAMPLE.COM/path", requestedURL)
+}
+
+func TestLoginMixedCaseCallbackHost(t *testing.T) {
+	setUp("/config/testing/handler_login_redirecturls.yml")
+	callback := "http://vouch.OTHER.com:9090/auth/CaseSensitive"
+	cfg.GenOAuth.RedirectURLs[1] = callback
+	req := httptest.NewRequest(http.MethodGet, "http://vouch.OTHER.com/login?url=http://app.other.com/path", nil)
+	rec := httptest.NewRecorder()
+	LoginHandler(rec, req)
+
+	assert.Equal(t, http.StatusFound, rec.Code)
+	redirectURL, err := url.Parse(rec.Header().Get("Location"))
+	if assert.NoError(t, err) {
+		assert.Equal(t, callback, redirectURL.Query().Get("redirect_uri"))
+	}
+}
+
 func TestLoginHandlerDocumentRoot(t *testing.T) {
 	handler := http.HandlerFunc(LoginHandler)
 

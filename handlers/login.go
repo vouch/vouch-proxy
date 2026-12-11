@@ -21,6 +21,7 @@ import (
 	"github.com/gorilla/sessions"
 	cv "github.com/nirasan/go-oauth-pkce-code-verifier"
 	"github.com/theckman/go-securerandom"
+	"github.com/vouch/vouch-proxy/internal/dnsname"
 	"github.com/vouch/vouch-proxy/pkg/cfg"
 	"github.com/vouch/vouch-proxy/pkg/cookie"
 	"github.com/vouch/vouch-proxy/pkg/domains"
@@ -229,11 +230,8 @@ func getValidRequestedURL(r *http.Request) (string, error) {
 	hostname := u.Hostname()
 	if cfg.GenOAuth.Provider != cfg.Providers.IndieAuth {
 		d := domains.Matches(hostname)
-		if d == "" {
-			inCookieDomain := (hostname == cfg.Cfg.Cookie.Domain || strings.HasSuffix(hostname, "."+cfg.Cfg.Cookie.Domain))
-			if cfg.Cfg.Cookie.Domain == "" || !inCookieDomain {
-				return "", fmt.Errorf("%w: not within a %s managed domain", errInvalidURL, cfg.Branding.FullName)
-			}
+		if d == "" && !dnsname.Within(hostname, cfg.Cfg.Cookie.Domain) {
+			return "", fmt.Errorf("%w: not within a %s managed domain", errInvalidURL, cfg.Branding.FullName)
 		}
 	}
 
@@ -261,7 +259,8 @@ func oauthLoginURL(r *http.Request, session sessions.Session) string {
 		domain := domains.Matches(r.Host)
 		log.Debugf("/login looking for callback_url matching %s from host %s", domain, r.Host)
 		for _, v := range cfg.GenOAuth.RedirectURLs {
-			if strings.Contains(v, domain) {
+			callback, err := url.Parse(v)
+			if err == nil && dnsname.Within(callback.Hostname(), domain) {
 				found = true
 				log.Debugf("/login callback_url set to %s", v)
 				cfg.OAuthClient.RedirectURL = v

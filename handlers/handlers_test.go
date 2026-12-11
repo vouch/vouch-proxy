@@ -50,6 +50,24 @@ func TestVerifyUserPositiveUserInWhiteList(t *testing.T) {
 	assert.Nil(t, err)
 }
 
+func TestVerifyUserWhitelistDomainCase(t *testing.T) {
+	setUp("/config/testing/handler_whitelist.yml")
+	for _, tc := range []struct {
+		username string
+		want     bool
+	}{
+		{"test@Example.COM", true},
+		{"Test@Example.COM", false},
+		{"test@sub.Example.COM", false},
+	} {
+		t.Run(tc.username, func(t *testing.T) {
+			ok, err := verifyUser(structs.User{Username: tc.username, Email: tc.username})
+			assert.Equal(t, tc.want, ok)
+			assert.Equal(t, tc.want, err == nil)
+		})
+	}
+}
+
 func TestVerifyUserPositiveAllowAllUsers(t *testing.T) {
 	setUp("/config/testing/handler_allowallusers.yml")
 

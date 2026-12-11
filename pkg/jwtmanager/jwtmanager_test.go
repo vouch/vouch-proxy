@@ -119,6 +119,7 @@ func TestVouchClaims_SiteInAudience(t *testing.T) {
 	}{
 		{"exact match", "test_config_oauth_claims.yml", "vouch.github.io", true},
 		{"subdomain match", "test_config_oauth_claims.yml", "sub.vouch.github.io", true},
+		{"mixed-case host", "test_config_oauth_claims.yml", "Sub.VOUCH.GitHub.IO", true},
 		{"suffix attack", "test_config_oauth_claims.yml", "evilvouch.github.io", false},
 		{"attacker parent domain", "test_config_oauth_claims.yml", "vouch.github.io.attacker.com", false},
 		{"attacker combined", "test_config_oauth_claims.yml", "evilvouch.github.io.attacker.com", false},
@@ -154,6 +155,7 @@ func TestSiteInAudienceLegacyFormat(t *testing.T) {
 		{"exact second", "other.test", true},
 		{"subdomain first", "sub.vouch.github.io", true},
 		{"subdomain second", "sub.other.test", true},
+		{"mixed-case subdomain", "sub.OTHER.TEST", true},
 		{"suffix attack first", "evilvouch.github.io", false},
 		{"suffix attack second", "evilother.test", false},
 		{"attacker parent", "vouch.github.io.attacker.com", false},

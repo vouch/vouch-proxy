@@ -26,6 +26,7 @@ func Test_checkCallbackConfig(t *testing.T) {
 		wantErr bool
 	}{
 		{"correct", "http://vouch.example.com:9090/auth", false},
+		{"mixed-case host", "http://vouch.EXAMPLE.COM:9090/auth", false},
 		{"bad", "http://vouch.notgonna.com:9090/somewhereelse", true},
 	}
 	for _, tt := range tests {

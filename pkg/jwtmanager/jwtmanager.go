@@ -24,6 +24,7 @@ import (
 	jwt "github.com/golang-jwt/jwt/v5"
 	"go.uber.org/zap"
 
+	"github.com/vouch/vouch-proxy/internal/dnsname"
 	"github.com/vouch/vouch-proxy/pkg/cfg"
 	"github.com/vouch/vouch-proxy/pkg/cookie"
 	"github.com/vouch/vouch-proxy/pkg/structs"
@@ -170,7 +171,7 @@ func (claims *VouchClaims) SiteInAudience(s string) bool {
 		// jwt/v4 serialized the audience as a comma-separated string;
 		// jwt/v5 deserializes that into a single-element []string.
 		for d := range strings.SplitSeq(a, comma) {
-			if s == d || strings.HasSuffix(s, "."+d) {
+			if dnsname.Within(s, d) {
 				log.Debugf("site %s is found for claims.Audience %s", s, d)
 				return true
 			}
