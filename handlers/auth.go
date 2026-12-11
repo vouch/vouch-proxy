@@ -13,8 +13,11 @@ package handlers
 import (
 	"fmt"
 	"net/http"
+	"net/mail"
 	"slices"
+	"strings"
 
+	"github.com/vouch/vouch-proxy/internal/dnsname"
 	"github.com/vouch/vouch-proxy/pkg/cfg"
 	"github.com/vouch/vouch-proxy/pkg/cookie"
 	"github.com/vouch/vouch-proxy/pkg/domains"
@@ -141,7 +144,9 @@ func verifyUser(u any) (bool, error) {
 
 	// WhiteList
 	case len(cfg.Cfg.WhiteList) != 0:
-		if slices.Contains(cfg.Cfg.WhiteList, user.Username) {
+		if slices.ContainsFunc(cfg.Cfg.WhiteList, func(entry string) bool {
+			return usernamesMatch(entry, user.Username)
+		}) {
 			log.Debugf("verifyUser: Success! found user.Username in WhiteList: %s", user.Username)
 			return true, nil
 		}
@@ -172,6 +177,24 @@ func verifyUser(u any) (bool, error) {
 		log.Warn("verifyUser: no domains, whitelist, teamWhitelist or AllowAllUsers configured, any successful auth to the IdP authorizes access")
 		return true, nil
 	}
+}
+
+func usernamesMatch(a, b string) bool {
+	if a == b {
+		return true
+	}
+
+	aAt, bAt := strings.LastIndexByte(a, '@'), strings.LastIndexByte(b, '@')
+	if aAt < 0 || bAt < 0 || a[:aAt] != b[:bAt] || !dnsname.Equal(a[aAt+1:], b[bAt+1:]) {
+		return false
+	}
+	for _, username := range []string{a, b} {
+		addr, err := mail.ParseAddress(username)
+		if err != nil || addr.Address != username {
+			return false
+		}
+	}
+	return true
 }
 
 func getUserInfo(r *http.Request, user *structs.User, customClaims *structs.CustomClaims, ptokens *structs.PTokens, opts ...oauth2.AuthCodeOption) error {

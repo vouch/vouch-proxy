@@ -4,6 +4,8 @@
 
 Coming soon! Please document any work in progress here as part of your PR. It will be moved to the next tag when released.
 
+- Match DNS domains without regard to ASCII letter case, including the domain part of allowlisted email addresses ([#485](https://github.com/vouch/vouch-proxy/issues/485)).
+
 ## v0.51.0
 
 - config `tls.profile`: for the `intermediate` TLS v1.2 profile, remove explicit preferences for cipher suites and curves [and use Go's defaults](https://github.com/vouch/vouch-proxy/pull/620) HT @sadiash

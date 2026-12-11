@@ -28,6 +28,7 @@ func TestIsUnderManagement(t *testing.T) {
 	assert.True(t, IsUnderManagement("test@sub.vouch.github.io"))
 	assert.True(t, IsUnderManagement("test@test.mydomain.com"))
 	assert.True(t, IsUnderManagement("test@sub.test.mydomain.com"))
+	assert.True(t, IsUnderManagement("test@Example.vOuCh.GiThUb.Io"))
 
 	assert.False(t, IsUnderManagement("test@example.com"))
 	assert.False(t, IsUnderManagement("vouch.github.io@example.com"))
@@ -41,6 +42,7 @@ func TestMatches(t *testing.T) {
 
 	assert.Equal(t, "vouch.github.io", Matches("vouch.github.io"))
 	assert.Equal(t, "vouch.github.io", Matches("sub.vouch.github.io"))
+	assert.Equal(t, "vouch.github.io", Matches("SUB.VOUCH.GITHUB.IO:443"))
 	assert.Equal(t, "", Matches("a-different-vouch.github.io"))
 
 	assert.Equal(t, "", Matches("mydomain.com"))
@@ -49,4 +51,22 @@ func TestMatches(t *testing.T) {
 	assert.Equal(t, "sub.test.mydomain.com", Matches("sub.test.mydomain.com"))
 	assert.Equal(t, "sub.test.mydomain.com", Matches("subsub.sub.test.mydomain.com"))
 	assert.Equal(t, "test.mydomain.com", Matches("other.test.mydomain.com"))
+}
+
+func TestMatchesMixedCaseConfig(t *testing.T) {
+	original := cfg.Cfg.Domains
+	t.Cleanup(func() { cfg.Cfg.Domains = original })
+	cfg.Cfg.Domains = []string{"Example.COM", "App.Example.COM"}
+	Configure()
+
+	assert.Equal(t, "Example.COM", Matches("example.com"))
+	assert.Equal(t, "App.Example.COM", Matches("api.app.example.com"))
+	assert.Equal(t, "", Matches("notexample.com"))
+}
+
+func TestMatchesDoesNotFoldNonASCIILetters(t *testing.T) {
+	original := cfg.Cfg.Domains
+	t.Cleanup(func() { cfg.Cfg.Domains = original })
+	cfg.Cfg.Domains = []string{"k.example.com"}
+	assert.Equal(t, "", Matches("K.example.com"))
 }

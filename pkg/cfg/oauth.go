@@ -14,12 +14,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/github"
 	"golang.org/x/oauth2/google"
+
+	"github.com/vouch/vouch-proxy/internal/dnsname"
 )
 
 var (
@@ -315,21 +318,26 @@ func configureOAuthClient() {
 	}
 }
 
-func checkCallbackConfig(url string) error {
-	if !strings.Contains(url, "/auth") {
-		log.Errorf("configuration error: oauth.callback_url (%s) should almost always point at the vouch-proxy '/auth' endpoint", url)
+func checkCallbackConfig(callback string) error {
+	if !strings.Contains(callback, "/auth") {
+		log.Errorf("configuration error: oauth.callback_url (%s) should almost always point at the vouch-proxy '/auth' endpoint", callback)
+	}
+
+	parsed, err := url.Parse(callback)
+	if err != nil {
+		return fmt.Errorf("configuration error: invalid oauth.callback_url: %w", err)
 	}
 
 	found := false
 	for _, d := range append(Cfg.Domains, Cfg.Cookie.Domain) {
-		if d != "" && strings.Contains(url, d) {
+		if dnsname.Within(parsed.Hostname(), d) {
 			found = true
 			break
 		}
 	}
 	if !found {
 		return fmt.Errorf("configuration error: oauth.callback_url (%s) must be within a configured domains where the cookie will be set: either `vouch.domains` %s or `vouch.cookie.domain` %s",
-			url,
+			callback,
 			Cfg.Domains,
 			Cfg.Cookie.Domain)
 	}

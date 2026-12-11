@@ -14,6 +14,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/vouch/vouch-proxy/internal/dnsname"
 	"github.com/vouch/vouch-proxy/pkg/cfg"
 	"go.uber.org/zap"
 )
@@ -37,7 +38,7 @@ func Matches(s string) string {
 
 	if len(cfg.Cfg.Domains) > 0 {
 		for i, v := range cfg.Cfg.Domains {
-			if s == v || strings.HasSuffix(s, "."+v) {
+			if dnsname.Within(s, v) {
 				log.Debugf("domain %s matched array value at [%d]=%v", s, i, v)
 				return v
 			}
