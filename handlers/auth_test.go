@@ -18,8 +18,22 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/vouch/vouch-proxy/pkg/cfg"
+	"github.com/vouch/vouch-proxy/pkg/structs"
+	"golang.org/x/oauth2"
 )
+
+type stubProvider struct {
+	user structs.User
+}
+
+func (stubProvider) Configure() {}
+
+func (p stubProvider) GetUserInfo(_ *http.Request, user *structs.User, _ *structs.CustomClaims, _ *structs.PTokens, _ ...oauth2.AuthCodeOption) error {
+	*user = p.user
+	return nil
+}
 
 func TestCallbackHandlerDocumentRoot(t *testing.T) {
 	handlerL := http.HandlerFunc(LoginHandler)
@@ -74,9 +88,69 @@ func TestCallbackHandlerDocumentRoot(t *testing.T) {
 				t.Fatal(err)
 			}
 			assert.Equal(t, fmt.Sprintf("%s/auth/%s/", cfg.Cfg.DocumentRoot, state), redirectURL.Path)
+			assert.Equal(t, "no-store", rrL.Header().Get("Cache-Control"))
+			assert.Equal(t, "no-store", rrA.Header().Get("Cache-Control"))
 
 		})
 	}
+}
+
+func TestAuthStateHandlerSetsNoStore(t *testing.T) {
+	setUp("/config/testing/handler_login_url.yml")
+	cfg.Cfg.AllowAllUsers = true
+	provider = stubProvider{
+		user: structs.User{
+			Username: "alice@example.com",
+			Email:    "alice@example.com",
+		},
+	}
+
+	requestedURL := "http://myapp.example.com/app"
+
+	reqLogin, err := http.NewRequest("GET", "/login?url="+requestedURL, nil)
+	require.NoError(t, err)
+	reqLogin.Host = "vouch.example.com"
+	rrLogin := httptest.NewRecorder()
+	LoginHandler(rrLogin, reqLogin)
+
+	require.Equal(t, http.StatusFound, rrLogin.Code)
+	assert.Equal(t, "no-store", rrLogin.Header().Get("Cache-Control"))
+
+	var sessionCookie *http.Cookie
+	for _, c := range rrLogin.Result().Cookies() {
+		if c.Name == cfg.Cfg.Session.Name {
+			sessionCookie = c
+			break
+		}
+	}
+	require.NotNil(t, sessionCookie)
+
+	session, err := sessstore.Get(reqLogin, cfg.Cfg.Session.Name)
+	require.NoError(t, err)
+	state, ok := session.Values["state"].(string)
+	require.True(t, ok)
+
+	// Successful /auth/{state}/ redirect sets Cache-Control: no-store
+	reqState, err := http.NewRequest("GET", "/auth/"+state+"/?code=testcode&state="+state, nil)
+	require.NoError(t, err)
+	reqState.Host = "vouch.example.com"
+	reqState.AddCookie(sessionCookie)
+	rrState := httptest.NewRecorder()
+	AuthStateHandler(rrState, reqState)
+
+	require.Equal(t, http.StatusFound, rrState.Code)
+	assert.Equal(t, requestedURL, rrState.Header().Get("Location"))
+	assert.Equal(t, "no-store", rrState.Header().Get("Cache-Control"))
+
+	// Error response (400 Bad Request on missing session) also sets Cache-Control: no-store
+	reqErr, err := http.NewRequest("GET", "/auth/"+state+"/?code=testcode&state="+state, nil)
+	require.NoError(t, err)
+	reqErr.Host = "vouch.example.com"
+	rrErr := httptest.NewRecorder()
+	AuthStateHandler(rrErr, reqErr)
+
+	assert.Equal(t, http.StatusBadRequest, rrErr.Code)
+	assert.Equal(t, "no-store", rrErr.Header().Get("Cache-Control"))
 }
 
 func TestAuthStateHandler(t *testing.T) {

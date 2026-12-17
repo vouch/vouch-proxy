@@ -135,6 +135,8 @@ server {
     error_page 401 = @error401;
 
     location @error401 {
+        # prevent browsers from disk-caching the login redirect (e.g. on Back/Forward or tab restore)
+        add_header Cache-Control "no-store" always;
         # redirect to Vouch Proxy for login
         return 302 https://vouch.yourdomain.com/login?url=$scheme://$http_host$request_uri&vouch-failcount=$auth_resp_failcount&X-Vouch-Token=$auth_resp_jwt&error=$auth_resp_err;
         # you usually *want* to redirect to Vouch running behind the same Nginx config proteced by https
@@ -223,6 +225,8 @@ server {
     error_page 401 = @error401;
 
     location @error401 {
+        # prevent browsers from disk-caching the login redirect (e.g. on Back/Forward or tab restore)
+        add_header Cache-Control "no-store" always;
         # redirect to Vouch Proxy for login
         return 302 https://protectedapp.yourdomain.com/vp_in_a_path/login?url=$scheme://$http_host$request_uri&vouch-failcount=$auth_resp_failcount&X-Vouch-Token=$auth_resp_jwt&error=$auth_resp_err;
     }
