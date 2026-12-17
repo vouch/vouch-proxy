@@ -25,6 +25,13 @@ import (
 	"golang.org/x/oauth2"
 )
 
+// sessionCookiePath returns the cookie path scoped to a single /auth/{state}/ round trip.
+// Must have a trailing slash so the cookie is only sent to that exact state path.
+// see https://github.com/vouch/vouch-proxy/issues/373
+func sessionCookiePath(state string) string {
+	return fmt.Sprintf("%s/auth/%s/", cfg.Cfg.DocumentRoot, state)
+}
+
 // CallbackHandler /auth
 // - redirects to /auth/{state}/ with the state coming from the query parameter
 func CallbackHandler(w http.ResponseWriter, r *http.Request) {
@@ -46,7 +53,7 @@ func CallbackHandler(w http.ResponseWriter, r *http.Request) {
 
 	// has to have a trailing / in its path, because the path of the session cookie is set to /auth/{state}/.
 	// see note in login.go and https://github.com/vouch/vouch-proxy/issues/373
-	authStateURL := fmt.Sprintf("%s/auth/%s/?%s", cfg.Cfg.DocumentRoot, queryState, r.URL.RawQuery)
+	authStateURL := fmt.Sprintf("%s?%s", sessionCookiePath(queryState), r.URL.RawQuery)
 	responses.Redirect302(w, r, authStateURL)
 }
 
@@ -111,9 +118,10 @@ func AuthStateHandler(w http.ResponseWriter, r *http.Request) {
 	// get the originally requested URL so we can send them on their way
 	requestedURL := session.Values["requestedURL"].(string)
 	if requestedURL != "" {
-		// clear out the session value
+		// clear out the session value using the same Path set in LoginHandler so the browser deletes it
 		session.Values["requestedURL"] = ""
 		session.Values[requestedURL] = 0
+		session.Options.Path = sessionCookiePath(queryState)
 		session.Options.MaxAge = -1
 		if err = session.Save(r, w); err != nil {
 			log.Error(err)
