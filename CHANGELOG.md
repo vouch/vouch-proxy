@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- send `Cache-Control: no-store` on redirects and error pages to prevent browsers from disk-caching OAuth login redirects (e.g. on Back/Forward or tab restore)
+
 Coming soon! Please document any work in progress here as part of your PR. It will be moved to the next tag when released.
 
 ## v0.51.0

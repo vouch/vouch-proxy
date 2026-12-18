@@ -59,6 +59,7 @@ func renderError(w http.ResponseWriter, msg string, status int) {
 	log.Debugf("rendering error for user: %s", msg)
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	if err := indexTemplate.Execute(w, &Index{Msg: msg, DocumentRoot: cfg.Cfg.DocumentRoot}); err != nil {
 		log.Error(err)
@@ -75,6 +76,7 @@ func OK200(w http.ResponseWriter, r *http.Request) {
 
 // Redirect302 redirect to the specified rURL
 func Redirect302(w http.ResponseWriter, r *http.Request, rURL string) {
+	w.Header().Set("Cache-Control", "no-store")
 	if cfg.Cfg.Testing {
 		cfg.Cfg.TestURLs = append(cfg.Cfg.TestURLs, rURL)
 		RenderIndex(w, "302 redirect to: "+rURL)
