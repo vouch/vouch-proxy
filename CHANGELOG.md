@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- delete the `VouchSession` cookie using its scoped `/auth/{state}/` path in `AuthStateHandler` so browsers actually clear it after login
+
 Coming soon! Please document any work in progress here as part of your PR. It will be moved to the next tag when released.
 
 ## v0.51.0
